@@ -1,7 +1,7 @@
 {
   "v": 1,
-  "seq": 4,
-  "updatedAt": "2026-11-26T08:00:07Z",
+  "seq": 5,
+  "updatedAt": "2026-12-07T14:22:55Z",
   "plugins": [
     {
       "id": "com.ghostproxifier.showcase",
@@ -37,6 +37,15 @@
       "devKey": "YrNpsGOhm91sITKs2d5rh50jW2yEJ2QvpgiS2DcQpHx3kMK9Btk/H45wxfQoP4JqceSQdSSGfzEwhjNhfzYzWw==",
       "status": "listed",
       "paid": false
+    },
+    {
+      "id": "com.ghostproxifier.pat-all-in-one",
+      "repo": "liliBestCoder/ghost-pat-all-in-one",
+      "devKey": "6cCXN+q/YhQCopTGdk3B0pwanFjmBG9Kv3aUBCj0WIjf+e/pj7vtkh2lr4UASR3rDJKqIeXBp6My5fe/IqNeTg==",
+      "status": "listed",
+      "paid": {
+        "trialDays": 7
+      }
     }
   ],
   "revoked": []
