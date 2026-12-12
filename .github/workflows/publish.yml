@@ -2,11 +2,8 @@
 # registry.json or registry.json.sig becomes the GitHub Release seq-<N>, which
 # is what Ghost downloads (releases/latest/download/registry.json).
 #
-# This workflow NEVER signs and holds NO secret. The root private key lives
-# offline with the maintainer, who signs registry.json on that machine and
-# commits both files (the SDK's docs/plugin-sdk/maintainer.md). All this does is
-# refuse to publish what a client would refuse to read:
-#
+# The workflow has no signing key. It validates signed commits or pulls an
+# approved registry using read-only access before running the same checks.
 #   1. root-public.b64 is filled in (the template ships it empty on purpose);
 #   2. registry.json parses the way a client parses it, and no devKey is
 #      still the template's all-zero placeholder (check-registry --strict);
@@ -16,6 +13,9 @@
 name: publish
 
 on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
   push:
     branches: [main]
     paths:
@@ -39,7 +39,31 @@ env:
   SDK_REF: 4a6fc4b7d593a7b9c1fdd905a42d81a5a5baad6a
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+        env:
+          APPROVED_FEED: ${{ secrets.GHOST_APPROVED_FEED }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsS --retry 2 --max-time 30 -A Ghost-Registry-Sync \
+            -H "Authorization: Bearer $APPROVED_FEED" \
+            https://ghost-plugin-admin.ghostproxifier.workers.dev/feed > "$RUNNER_TEMP/approved.json"
+          seq=$(jq -er '.latest.seq // 0 | numbers' "$RUNNER_TEMP/approved.json")
+          if [[ "$seq" =~ ^[1-9][0-9]*$ ]]; then
+            published=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+            [[ "$published" =~ ^seq-([0-9]+)$ ]] || exit 1
+            if (( seq > BASH_REMATCH[1] )); then echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
+          fi
   publish:
+    needs: gate
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || needs.gate.outputs.ready == 'yes')
     runs-on: ubuntu-latest
     steps:
       - name: The SDK is pinned (maintainer, read this if it fails)
@@ -57,6 +81,17 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
           path: registry
+
+      - name: Stage the approved append
+        if: github.event_name != 'push'
+        working-directory: registry
+        env:
+          APPROVED_FEED: ${{ secrets.GHOST_APPROVED_FEED }}
+        run: |
+          curl -fsS --retry 2 --max-time 30 -A Ghost-Registry-Sync \
+            -H "Authorization: Bearer $APPROVED_FEED" \
+            https://ghost-plugin-admin.ghostproxifier.workers.dev/feed > "$RUNNER_TEMP/approved.json"
+          python .github/approved.py "$RUNNER_TEMP/approved.json"
 
       - name: Check out the SDK tools
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
@@ -106,10 +141,22 @@ jobs:
           fi
           echo "SEQ=$seq" >> "$GITHUB_ENV"
 
+      - name: Commit verified append only
+        if: github.event_name != 'push'
+        working-directory: registry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- registry.json registry.json.sig
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish approved registry seq-$SEQ"
+            git push origin HEAD:main
+          fi
+
       - name: Publish seq-<N>
         working-directory: registry
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "seq-$SEQ" registry.json registry.json.sig \
-            --repo "$GITHUB_REPOSITORY" --title "seq-$SEQ" --notes "registry seq $SEQ" --latest
+            --repo "$GITHUB_REPOSITORY" --title "seq-$SEQ" --notes "registry seq $SEQ" --target "$(git rev-parse HEAD)" --latest

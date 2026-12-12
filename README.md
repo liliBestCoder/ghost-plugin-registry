@@ -2,14 +2,14 @@
 
 这个仓库存放 Ghost Proxifier 插件中心的**官方注册表**：`registry.json`、它的根签名 `registry.json.sig`、根**公钥** `root-public.b64`，以及把它们发布成 GitHub Release 的工作流。格式与规则见 SDK 的 [`spec-release.md` §2](https://github.com/liliBestCoder/ghost-plugin-sdk/blob/main/docs/plugin-sdk/spec-release.md)。
 
-**这个仓库里永远没有根私钥，工作流也从不签名。** 根私钥离线保存在维护者手里，每一版 `registry.json` 都在离线机器上签好，再把两份文件一起提交。
+根私钥不进入仓库和 GitHub Actions。新增免费社区插件可在管理后台审核，由 Cloudflare 内部签名服务校验开发者签名、安装包摘要和上一版注册表后签名。工作流使用只读密钥 GHOST_APPROVED_FEED，每 15 分钟检查已批准的版本，也支持手动运行。签名、基线摘要和序号验证通过后，工作流才提交并发布。其他变更继续使用下方的人工发版流程。
 
 ## 当前状态
 
 | 项 | 值 |
 |---|---|
 | 最新版本 | `seq 5`（Release [`seq-5`](https://github.com/liliBestCoder/ghost-plugin-registry/releases/tag/seq-5)，`updatedAt` 2026-12-07T14:22:55Z） |
-| 根签名 | `registry.json.sig`，用正式根钥离线签名，发布前本地验签、工作流再验一次 |
+| 根签名 | `registry.json.sig`，经正式根钥签名，发布前由工作流独立验签 |
 | 根公钥 | `root-public.b64`：`+jc4yKv3TV7hKxkBsgSjrflI2Wei8ePylSHnURxRVvhyIZEJM08lAnpoQdV+nFbcdpw6Uqm851I3/VOyyCdU/Q==` |
 | 根公钥指纹 | 64 字节 X‖Y 的 SHA-256：`ebcb486c95ec4e215ab065d8b6dbc009ea0869603b49c4fbff2c41b9636a8d27` |
 | 吊销 | 无（`revoked: []`） |
@@ -69,7 +69,7 @@ git add registry.json registry.json.sig && git commit -m "Registry seq N: ..." &
 
 - **下架**：把条目的 `status` 改成 `delisted`。已安装的用户不受影响，新用户装不了。
 - **吊销**：发现安全问题时，除了让插件作者发修复版，还要把该条目的 `minVersion` 抬到修复版本，必要时在 `revoked[]` 里列出受影响的版本（`spec-release.md` §2.3）。客户端会停用被吊销的版本。
-- 每一次改动都要走上面「发一版」的完整流程：`seq` 加一，离线签名。
+- 每一版必须增加 seq 并通过根签名校验。已有条目变更、下架、吊销和换钥使用人工发版流程。
 
 ## 许可
 
