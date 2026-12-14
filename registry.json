@@ -1,7 +1,7 @@
 {
   "v": 1,
-  "seq": 5,
-  "updatedAt": "2026-12-07T14:22:55Z",
+  "seq": 6,
+  "updatedAt": "2026-12-14T18:03:28Z",
   "plugins": [
     {
       "id": "com.ghostproxifier.showcase",
@@ -46,6 +46,13 @@
       "paid": {
         "trialDays": 7
       }
+    },
+    {
+      "id": "com.ghostproxifier.chatgpt-launcher",
+      "repo": "liliBestCoder/ghost-chatgpt-launcher",
+      "devKey": "ukWHEtd+bntImwEuedDxFil1IPLqurVOPNHHD2HB3yd58rCj5D7m1nAeiCO3R0SJbIE05/p9Du94Ur9ukuenMA==",
+      "status": "listed",
+      "paid": false
     }
   ],
   "revoked": []
