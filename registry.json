@@ -1,7 +1,7 @@
 {
   "v": 1,
-  "seq": 6,
-  "updatedAt": "2026-12-14T18:03:28Z",
+  "seq": 7,
+  "updatedAt": "2026-12-15T16:30:13Z",
   "plugins": [
     {
       "id": "com.ghostproxifier.showcase",
@@ -53,6 +53,15 @@
       "devKey": "ukWHEtd+bntImwEuedDxFil1IPLqurVOPNHHD2HB3yd58rCj5D7m1nAeiCO3R0SJbIE05/p9Du94Ur9ukuenMA==",
       "status": "listed",
       "paid": false
+    },
+    {
+      "id": "com.ghostproxifier.tunnels",
+      "repo": "liliBestCoder/ghost-plugin-tunnels",
+      "devKey": "AWShb79418a776s55gQ/j+9/QLX5W4maXnIf6Zu4zOrSQ8K/nlWrOI6pI8o+/g+vQMp9Z+9L3pMoiwli4yq5JQ==",
+      "status": "listed",
+      "paid": {
+        "trialDays": 7
+      }
     }
   ],
   "revoked": []
